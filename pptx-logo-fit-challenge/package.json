@@ -5,7 +5,6 @@
   "description": "Standalone technical challenge: PPTX logo replacement without deformation",
   "type": "commonjs",
   "scripts": {
-    "setup": "node scripts/generate-reference-logos.js && node scripts/create-minimal-template.js",
     "replace": "node scripts/replace-logo.js",
     "replace:demo": "node scripts/replace-logo.js --logo assets/logos/h_rectangle.png"
   },
