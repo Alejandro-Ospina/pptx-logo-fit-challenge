@@ -75,3 +75,7 @@ Los tests (`test/replace-logo.test.js`) usan el CLI como caja negra: cada caso t
 - **Validación del PNG.** Se comprueba la estructura de los bloques, no su CRC ni los datos de imagen.
 - **Alcance no cubierto.** Formatos distintos de PNG, logos dentro de un grupo y `--logo` sin valor.
 - **Documentación.** `README.md` y `REVIEWER.md` siguen describiendo el script anterior como línea base ingenua.
+
+## Registro del trabajo con IA
+
+El registro completo de cómo se abordó el reto con IA (SDD, agentes, TDD y decisiones técnicas) está en [`docs/ai-session-history.md`](docs/ai-session-history.md).
