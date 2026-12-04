@@ -16,6 +16,11 @@ function main() {
   fs.mkdirSync(LOGOS_DIR, { recursive: true })
 
   for (const spec of REFERENCE_LOGOS) {
+    const outPath = path.join(LOGOS_DIR, spec.file)
+    if (fs.existsSync(outPath)) {
+      console.log(`Skipped ${outPath} (already exists)`)
+      continue
+    }
     const buffer = createSolidPng({
       width: spec.width,
       height: spec.height,
@@ -23,7 +28,6 @@ function main() {
       g: spec.color[1],
       b: spec.color[2]
     })
-    const outPath = path.join(LOGOS_DIR, spec.file)
     fs.writeFileSync(outPath, buffer)
     console.log(`Wrote ${outPath} (${spec.width}x${spec.height})`)
   }
