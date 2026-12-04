@@ -105,10 +105,10 @@ function frameError(reason) {
 }
 
 // Attribute matcher tolerant to spacing, quote style and attribute order.
-const attributeRe = (name) => new RegExp(`(\\s${name}\\s*=\\s*)(["'])([^"']*)\\2`)
+const attributeRe = (name) => new RegExp(`(\\s${name}\\s*=\\s*)(["'])(?<value>[^"']*)\\2`)
 
 function readInteger(tag, name) {
-  const value = attributeRe(name).exec(tag)?.[3]
+  const value = attributeRe(name).exec(tag)?.groups.value
   if (value === undefined || !INTEGER_RE.test(value) || !Number.isSafeInteger(Number(value))) {
     throw frameError(`${name} must be an integer (found ${value === undefined ? 'nothing' : `"${value}"`})`)
   }
@@ -216,7 +216,7 @@ async function main() {
 
   const templateBuffer = fs.readFileSync(TEMPLATE_PATH)
 
-  // Build every output before writing any, so a failure never leaves a partial set.
+  // Build every output before writing any, so an invalid logo or template never leaves a partial set.
   const outputs = []
   for (const variant of VARIANTS) {
     const logoPath = args.useReferenceLogos || !args.logo

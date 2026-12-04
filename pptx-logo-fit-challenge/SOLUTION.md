@@ -20,7 +20,7 @@ El script ya cambiaba los bytes de la imagen, pero dejaba intacto el marco de la
 4. Se reescriben solo `x`, `y`, `cx` y `cy`; los demás atributos (`rot`, por ejemplo) y los `<a:ext uri="...">` de `extLst` no se tocan. Si el logo tenía un `<a:srcRect>` heredado, se elimina: un recorte volvería a deformar la imagen dentro del marco nuevo.
 5. El XML se inserta por posición, no con `String.replace`, para que un `$` de la plantilla se conserve literal. El ZIP de salida tiene las mismas entradas que la plantilla y solo cambian `slide1.xml` y la imagen.
 
-Si el logo no es un PNG válido, la plantilla no tiene exactamente un `<p:pic>` marcado o su `<a:xfrm>` no tiene posición y tamaño enteros (con tamaño positivo), el script termina con código 1, explica el motivo en stderr y no escribe ninguna salida. Las tres salidas se construyen en memoria antes de escribir, así que un fallo nunca deja un resultado a medias.
+Si el logo no es un PNG válido, la plantilla no tiene exactamente un `<p:pic>` marcado o su `<a:xfrm>` no tiene posición y tamaño enteros (con tamaño positivo), el script termina con código 1, explica el motivo en stderr y no escribe ninguna salida. Todas las validaciones ocurren antes de escribir, así que un logo o una plantilla inválidos no dejan un resultado a medias.
 
 Con la plantilla versionada (marco de 2286844 × 1143160 EMU, casi 2:1) y los logos de referencia:
 
@@ -53,7 +53,7 @@ npm install
 npm run setup      # crea logos y plantilla solo si faltan; no sobrescribe nada
 npm run replace    # escribe output/branded_{square,h_rectangle,v_rectangle}.pptx
 npm run replace -- --logo ruta/al/logo.png   # el mismo logo en las tres salidas
-npm test           # 20 casos, sin dependencias nuevas
+npm test           # 20 casos, sin dependencias nuevas (Node 18.17+)
 ```
 
 Los tests (`test/replace-logo.test.js`) usan el CLI como caja negra: cada caso trabaja en una copia temporal del reto y comprueba código de salida, stderr y el contenido de los `.pptx`. Cubren la geometría (el logo conserva su proporción, ocupa el máximo, queda dentro del marco original y comparte su centro), las invariantes OOXML, los errores de la sección 5 de `SPEC.md` y `npm run setup`.
@@ -68,9 +68,10 @@ Los tests (`test/replace-logo.test.js`) usan el CLI como caja negra: cada caso t
 ## Mejoras de post-entrega
 
 - **Tema en la plantilla del generador.** `create-minimal-template.js` crea una plantilla sin tema y es probable que PowerPoint pida repararla. Solo se usa si falta la plantilla versionada; hay que añadirle un tema mínimo (parte de tema, relación desde el slide master y su `Override` en `[Content_Types].xml`).
-- **Números mágicos antiguos.** `create-minimal-template.js` (tamaños del marco y del PNG de relleno, color), `generate-reference-logos.js` (tamaños y colores) y `createSolidPng` (firma PNG, tabla CRC, tipo de color) no se tocaron y conservan números sin nombre.
+- **Números mágicos antiguos.** `create-minimal-template.js` (tamaños del marco y del PNG de relleno, color), `generate-reference-logos.js` (tamaños y colores) y `pngUtils.js` (tabla CRC, tipo de color) no se tocaron y conservan números sin nombre.
 - **Los logos de referencia versionados no coinciden con el generador.** Miden 120 × 120, 210 × 120 y 85 × 120, y el generador crearía 400 × 400, 600 × 200 y 200 × 600. Por eso `setup` nunca sobrescribe.
 - **Proporciones extremas.** Con una imagen muy alargada, `H'` o `W'` puede redondear a 0 y dejar un marco sin área; habría que fijar un mínimo de 1 EMU.
+- **Rutas absolutas en las relaciones.** Si una plantilla propia enlaza la imagen con una ruta absoluta (`/ppt/media/...`), el script no la resuelve bien y la imagen antigua queda en su sitio. La plantilla versionada usa rutas relativas.
 - **Validación del PNG.** Se comprueba la estructura de los bloques, no su CRC ni los datos de imagen.
 - **Alcance no cubierto.** Formatos distintos de PNG, logos dentro de un grupo y `--logo` sin valor.
 - **Documentación.** `README.md` y `REVIEWER.md` siguen describiendo el script anterior como línea base ingenua.
