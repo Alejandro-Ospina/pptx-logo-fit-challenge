@@ -2,6 +2,16 @@
 
 const zlib = require('zlib')
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+const UINT32_SIZE = 4
+const CHUNK_LENGTH_SIZE = UINT32_SIZE
+const CHUNK_TYPE_SIZE = 4
+const CHUNK_CRC_SIZE = UINT32_SIZE
+const CHUNK_HEADER_SIZE = CHUNK_LENGTH_SIZE + CHUNK_TYPE_SIZE
+const IHDR_TYPE = 'IHDR'
+const IEND_TYPE = 'IEND'
+const IHDR_DATA_SIZE = 13
+
 function crc32(buffer) {
   const table = new Uint32Array(256)
   for (let i = 0; i < 256; i++) {
@@ -56,4 +66,37 @@ function createSolidPng({ width, height, r, g, b }) {
   ])
 }
 
-module.exports = { createSolidPng }
+// Chunk starting at `offset`, or null if its header or its body does not fit in the buffer.
+function readChunk(buffer, offset) {
+  if (offset + CHUNK_HEADER_SIZE > buffer.length) return null
+  const length = buffer.readUInt32BE(offset)
+  const data = offset + CHUNK_HEADER_SIZE
+  const next = data + length + CHUNK_CRC_SIZE
+  if (next > buffer.length) return null
+  return { type: buffer.toString('latin1', offset + CHUNK_LENGTH_SIZE, data), length, data, next }
+}
+
+/**
+ * Validates the PNG (signature, IHDR as first chunk, non-zero size, chunks up to IEND)
+ * and returns its size in pixels. Throws an Error describing the first problem found.
+ */
+function readPngSize(buffer) {
+  if (!buffer.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+    throw new Error('missing PNG signature')
+  }
+  const ihdr = readChunk(buffer, PNG_SIGNATURE.length)
+  if (ihdr?.type !== IHDR_TYPE || ihdr.length !== IHDR_DATA_SIZE) {
+    throw new Error('the signature is not followed by a complete IHDR chunk')
+  }
+  const width = buffer.readUInt32BE(ihdr.data)
+  const height = buffer.readUInt32BE(ihdr.data + UINT32_SIZE)
+  if (!width || !height) {
+    throw new Error(`invalid size ${width}x${height}`)
+  }
+  for (let chunk = ihdr; chunk; chunk = readChunk(buffer, chunk.next)) {
+    if (chunk.type === IEND_TYPE) return { width, height }
+  }
+  throw new Error('no IEND chunk (truncated PNG)')
+}
+
+module.exports = { createSolidPng, readPngSize }

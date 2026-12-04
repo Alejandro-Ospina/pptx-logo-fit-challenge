@@ -16,6 +16,10 @@ const FRAME_X = 457200
 const FRAME_Y = 457200
 
 async function main() {
+  if (fs.existsSync(TEMPLATE_PATH)) {
+    console.log(`Skipped ${TEMPLATE_PATH} (already exists)`)
+    return
+  }
   fs.mkdirSync(TEMPLATE_DIR, { recursive: true })
 
   const placeholderPng = createSolidPng({
